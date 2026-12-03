@@ -1,6 +1,6 @@
 {
   "name": "heater-meshtastic-webble",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,11 +9,10 @@
     "preview": "vite preview --host 0.0.0.0 --port 4173"
   },
   "dependencies": {
-    "@meshtastic/core": "^2.6.0",
-    "@meshtastic/transport-web-bluetooth": "^2.6.0"
+    "@meshtastic/core": "^2.6.7",
+    "@meshtastic/transport-web-bluetooth": "^0.1.5"
   },
   "devDependencies": {
-    "typescript": "^5.7.0",
     "vite": "^6.2.0"
   }
 }

@@ -5,38 +5,57 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
   <title>Пульт отопителя — Meshtastic Web Bluetooth</title>
+  <script>globalThis.process=globalThis.process||{env:{},version:"",cwd:function(){return "/";}};</script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 16px; background: #0b0f19; color: #f1f5f9; }
-    .wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .wrap { max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
     .card { background: #151d30; border: 1px solid #26334d; border-radius: 14px; padding: 16px; }
     h1 { margin: 0 0 6px; font-size: 18px; }
     .muted { color: #94a3b8; font-size: 12px; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row3 { display: grid; grid-template-columns: 44px 1fr 44px; gap: 6px; align-items: center; }
-    button { min-height: 46px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-weight: 600; font-size: 14px; cursor: pointer; padding: 10px 12px; }
+    button {
+      min-height: 46px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 10px 12px;
+      user-select: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: rgba(245, 158, 11, 0.25);
+      transition: transform 0.08s ease, filter 0.12s ease, background-color 0.12s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.12); }
+    button:active:not(:disabled) { transform: scale(0.97); filter: brightness(0.9); }
+    button:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: #d97706; border-color: #f59e0b; color: #0f172a; }
     .btn-on { background: #15803d; border-color: #22c55e; }
     .btn-off { background: #b91c1c; border-color: #ef4444; }
+    .btn-sm { min-height: 36px; font-size: 12px; padding: 6px 10px; }
     input, select { width: 100%; min-height: 42px; border-radius: 8px; border: 1px solid #334155; background: #0b0f19; color: #f8fafc; padding: 8px 10px; font-size: 13px; }
     .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .metric { background: #0b0f19; border: 1px solid #26334d; border-radius: 10px; padding: 10px; }
     .metric-val { font-family: ui-monospace, monospace; font-size: 16px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    pre { margin: 0; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; max-height: 200px; overflow-y: auto; background: #0b0f19; padding: 10px; border-radius: 8px; border: 1px solid #26334d; }
+    pre { margin: 0; font-family: ui-monospace, monospace; font-size: 11.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow-y: auto; background: #0b0f19; padding: 10px; border-radius: 8px; border: 1px solid #26334d; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="card">
       <h1>Пульт отопителя (Meshtastic BLE)</h1>
-      <div class="muted" id="status">Готов к подключению</div>
+      <div class="muted" id="status">Инициализация модуля...</div>
       <div style="margin-top: 12px;" class="row">
-        <button id="btnConnect" class="btn-primary">Подключить BLE</button>
-        <button id="btnConnectAll">Все устройства BLE</button>
+        <button type="button" id="btnConnect" class="btn-primary">Подключить BLE</button>
+        <button type="button" id="btnConnectAll">Все устройства BLE</button>
       </div>
       <div style="margin-top: 8px;">
-        <button id="btnDisconnect" style="width:100%;" disabled>Отключить соединение</button>
+        <button type="button" id="btnDisconnect" style="width:100%;" disabled>Отключить соединение</button>
       </div>
       <div style="margin-top: 10px;" class="row">
         <div>
@@ -77,30 +96,198 @@
 
     <div class="card">
       <div class="row">
-        <button id="btnOn" class="btn-on" disabled>Включить</button>
-        <button id="btnOff" class="btn-off" disabled>Выключить</button>
-        <button id="btnStatus" disabled>Запрос статуса</button>
-        <button id="btnToggle" disabled>Переключить</button>
+        <button type="button" id="btnOn" class="btn-on" disabled>Включить</button>
+        <button type="button" id="btnOff" class="btn-off" disabled>Выключить</button>
+        <button type="button" id="btnStatus" disabled>Запрос статуса</button>
+        <button type="button" id="btnToggle" disabled>Переключить</button>
       </div>
       <div class="row" style="margin-top: 10px;">
         <div class="row3">
-          <button id="btnLvlMinus">−</button>
-          <button id="btnLvlSend" disabled>P4</button>
-          <button id="btnLvlPlus">+</button>
+          <button type="button" id="btnLvlMinus">−</button>
+          <button type="button" id="btnLvlSend" disabled>P4</button>
+          <button type="button" id="btnLvlPlus">+</button>
         </div>
         <div class="row3">
-          <button id="btnTmpMinus">−</button>
-          <button id="btnTmpSend" disabled>22 °C</button>
-          <button id="btnTmpPlus">+</button>
+          <button type="button" id="btnTmpMinus">−</button>
+          <button type="button" id="btnTmpSend" disabled>22 °C</button>
+          <button type="button" id="btnTmpPlus">+</button>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <div class="muted" style="margin-bottom: 6px;">Журнал Meshtastic</div>
-      <pre id="log">Нажмите «Подключить BLE» или «Все устройства BLE».</pre>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+        <span class="muted" style="font-weight:700; color:#e2e8f0;">Отладка Web Bluetooth</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btnRawTest" class="btn-sm">Тест голого BLE</button>
+          <button type="button" id="btnCopyDbg" class="btn-sm">Копировать</button>
+        </div>
+      </div>
+      <pre id="debugEnv" style="margin-bottom:8px; max-height:140px; color:#93c5fd;">Сбор данных среды...</pre>
+      <pre id="log">Ожидание запуска скрипта...
+</pre>
     </div>
   </div>
-  <script type="module" src="/src/main.ts"></script>
+
+  <script>
+    (function () {
+      var logEl = document.getElementById('log');
+      var envEl = document.getElementById('debugEnv');
+      var statusEl = document.getElementById('status');
+      window.__webBleLoaded = false;
+
+      function dbg(msg) {
+        var ts = new Date().toLocaleTimeString();
+        var line = '[' + ts + '] ' + msg;
+        if (logEl) {
+          logEl.textContent = line + '\n' + logEl.textContent;
+        }
+      }
+      window.__dbg = dbg;
+
+      window.addEventListener('error', function (ev) {
+        dbg('JS ERROR: ' + ev.message + ' (' + (ev.filename || '?') + ':' + (ev.lineno || 0) + ')');
+        if (statusEl) statusEl.textContent = 'Ошибка JS: ' + ev.message;
+      });
+      window.addEventListener('unhandledrejection', function (ev) {
+        var r = ev.reason;
+        var text = (r && (r.name ? r.name + ': ' + r.message : r.message)) || String(r);
+        dbg('PROMISE ERROR: ' + text);
+        if (statusEl) statusEl.textContent = 'Ошибка: ' + text;
+      });
+
+      var envState = {
+        url: location.href,
+        secureContext: String(window.isSecureContext),
+        inIframe: (function () { try { return String(window.self !== window.top); } catch (e) { return 'true (cross-origin)'; } })(),
+        hasBluetooth: String('bluetooth' in navigator),
+        featurePolicy: (function () {
+          try {
+            if (document.featurePolicy && document.featurePolicy.allowsFeature) {
+              return String(document.featurePolicy.allowsFeature('bluetooth'));
+            }
+          } catch (e) {}
+          return 'n/a';
+        })(),
+        bleAvail: 'проверка...',
+        mainJsHttp: 'проверка...',
+        vendorJsHttp: 'проверка...',
+        moduleReady: 'ожидание...',
+        ua: navigator.userAgent
+      };
+
+      function renderEnv() {
+        if (!envEl) return;
+        envEl.textContent =
+          'URL: ' + envState.url + '\n' +
+          'HTTPS (isSecureContext): ' + envState.secureContext + ' | iframe: ' + envState.inIframe + '\n' +
+          'navigator.bluetooth: ' + envState.hasBluetooth + ' | Policy: ' + envState.featurePolicy + '\n' +
+          'BLE getAvailability(): ' + envState.bleAvail + '\n' +
+          'src/main.js: ' + envState.mainJsHttp + ' | vendor/meshtastic-webble.js: ' + envState.vendorJsHttp + '\n' +
+          'ES-модуль загружен: ' + envState.moduleReady + '\n' +
+          'UA: ' + envState.ua;
+      }
+      window.__setModuleReady = function (val) {
+        envState.moduleReady = val;
+        renderEnv();
+      };
+      renderEnv();
+
+      if (navigator.bluetooth && navigator.bluetooth.getAvailability) {
+        navigator.bluetooth.getAvailability().then(function (ok) {
+          envState.bleAvail = String(ok);
+          renderEnv();
+          dbg('bluetooth.getAvailability() => ' + ok);
+        }).catch(function (err) {
+          envState.bleAvail = 'ERR: ' + (err && err.message ? err.message : String(err));
+          renderEnv();
+          dbg('getAvailability err: ' + envState.bleAvail);
+        });
+      } else {
+        envState.bleAvail = 'API недоступен';
+        renderEnv();
+      }
+
+      fetch('./src/main.js', { cache: 'no-store' }).then(function (r) {
+        envState.mainJsHttp = r.status + ' ' + (r.headers.get('content-type') || '');
+        renderEnv();
+      }).catch(function (e) {
+        envState.mainJsHttp = 'ERR ' + e.message;
+        renderEnv();
+      });
+
+      fetch('./vendor/meshtastic-webble.js', { cache: 'no-store' }).then(function (r) {
+        envState.vendorJsHttp = r.status + ' ' + (r.headers.get('content-type') || '');
+        renderEnv();
+      }).catch(function (e) {
+        envState.vendorJsHttp = 'ERR ' + e.message;
+        renderEnv();
+      });
+
+      async function runRawBleTest(label) {
+        dbg('[' + label + '] Вызов navigator.bluetooth.requestDevice({ acceptAllDevices: true })...');
+        if (statusEl) statusEl.textContent = 'Тест BLE: запрос устройства...';
+        if (!navigator.bluetooth) {
+          dbg('[' + label + '] СТОП: navigator.bluetooth отсутствует! Включите chrome://flags/#enable-experimental-web-platform-features или откройте по HTTPS.');
+          if (statusEl) statusEl.textContent = 'navigator.bluetooth отсутствует';
+          return;
+        }
+        try {
+          var dev = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: ['6ba1b218-15a8-461f-9fa8-5dcae273eafd']
+          });
+          dbg('[' + label + '] УСПЕХ выбора! name="' + (dev.name || '') + '" id=' + dev.id);
+          if (dev.gatt) {
+            dbg('[' + label + '] Подключение GATT...');
+            var srv = await dev.gatt.connect();
+            dbg('[' + label + '] GATT подключен: connected=' + srv.connected);
+            try {
+              var svc = await srv.getPrimaryService('6ba1b218-15a8-461f-9fa8-5dcae273eafd');
+              dbg('[' + label + '] Найден сервис Meshtastic UUID: ' + svc.uuid);
+            } catch (se) {
+              dbg('[' + label + '] Сервис Meshtastic не найден: ' + se.name + ': ' + se.message);
+            }
+            srv.disconnect();
+          }
+          if (statusEl) statusEl.textContent = 'Тест BLE: устройство ' + (dev.name || dev.id) + ' проверено';
+        } catch (err) {
+          var name = err && err.name ? err.name : 'Error';
+          var msg = err && err.message ? err.message : String(err);
+          dbg('[' + label + '] ИСКЛЮЧЕНИЕ ' + name + ': ' + msg);
+          if (statusEl) statusEl.textContent = name + ': ' + msg;
+        }
+      }
+
+      var rawBtn = document.getElementById('btnRawTest');
+      if (rawBtn) rawBtn.addEventListener('click', function () { runRawBleTest('RAW TEST'); });
+
+      var copyBtn = document.getElementById('btnCopyDbg');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          var txt = (envEl ? envEl.textContent : '') + '\n--- LOG ---\n' + (logEl ? logEl.textContent : '');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function () { dbg('Отладка скопирована в буфер обмена.'); });
+          } else {
+            dbg('Буфер обмена недоступен (скопируйте текст вручную).');
+          }
+        });
+      }
+
+      setTimeout(function () {
+        if (!window.__webBleLoaded) {
+          envState.moduleReady = 'НЕ ЗАГРУЖЕН (таймаут 1.5с)';
+          renderEnv();
+          if (statusEl) statusEl.textContent = 'Ошибка загрузки src/main.js (см. отладку ниже)';
+          dbg('ВНИМАНИЕ: src/main.js не запустился. Включён аварийный режим прямого теста BLE для кнопок.');
+          var b1 = document.getElementById('btnConnect');
+          var b2 = document.getElementById('btnConnectAll');
+          if (b1) b1.addEventListener('click', function () { runRawBleTest('FALLBACK BLE'); });
+          if (b2) b2.addEventListener('click', function () { runRawBleTest('FALLBACK ALL'); });
+        }
+      }, 1500);
+    })();
+  </script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

@@ -19,14 +19,23 @@ const channelSelect = document.getElementById('channel');
 const destInput = document.getElementById('dest');
 const nodeSelect = document.getElementById('nodeSelect');
 
+window.__webBleLoaded = true;
+if (typeof window.__setModuleReady === 'function') {
+  window.__setModuleReady('ДА (src/main.js активен)');
+}
+
 let device = null;
 let targetLevel = 4;
 let targetTemp = 22;
 const knownNodes = new Map();
 
 function appendLog(line) {
-  const ts = new Date().toLocaleTimeString();
-  logEl.textContent = `[${ts}] ${line}\n` + logEl.textContent;
+  if (typeof window.__dbg === 'function') {
+    window.__dbg(line);
+  } else {
+    const ts = new Date().toLocaleTimeString();
+    logEl.textContent = `[${ts}] ${line}\n` + logEl.textContent;
+  }
 }
 
 function setControlsEnabled(enabled) {
@@ -58,10 +67,13 @@ async function sendJsonCmd(payload) {
 }
 
 async function attachTransport(transport) {
+  appendLog('Шаг 3: создание MeshDevice(transport)...');
   device = new MeshDevice(transport);
 
   device.events.onDeviceStatus.subscribe((st) => {
-    statusEl.textContent = 'Статус: ' + Types.DeviceStatusEnum[st];
+    const stName = Types.DeviceStatusEnum[st] || String(st);
+    statusEl.textContent = 'Статус: ' + stName;
+    appendLog('DeviceStatus => ' + stName);
     const ready = st === Types.DeviceStatusEnum.DeviceConnected || st === Types.DeviceStatusEnum.DeviceConfigured;
     setControlsEnabled(ready);
   });
@@ -75,6 +87,7 @@ async function attachTransport(transport) {
       opt.value = idHex;
       opt.textContent = `${name} (${idHex})`;
       nodeSelect.appendChild(opt);
+      appendLog(`Обнаружен узел: ${name} (${idHex})`);
     }
   });
 
@@ -94,45 +107,50 @@ async function attachTransport(transport) {
   });
 
   statusEl.textContent = 'Синхронизация с нодой...';
+  appendLog('Шаг 4: вызов device.configure()...');
   await device.configure();
-  appendLog('Нода Meshtastic подключена и готова.');
+  appendLog('Шаг 5: нода Meshtastic подключена и готова.');
 }
 
 async function connectBle(acceptAllDevices) {
   statusEl.textContent = acceptAllDevices
-    ? 'Поиск всех BLE-устройств...'
-    : 'Поиск Meshtastic по UUID...';
+    ? 'Запрос всех BLE-устройств...'
+    : 'Запрос Meshtastic по UUID...';
   appendLog(
     acceptAllDevices
-      ? 'Нажата кнопка «Все устройства BLE»'
-      : 'Нажата кнопка «Подключить BLE»'
+      ? 'Шаг 1: клик «Все устройства BLE»'
+      : 'Шаг 1: клик «Подключить BLE»'
   );
 
   try {
     const navBle = navigator.bluetooth;
     if (!navBle) {
       statusEl.textContent = 'Web Bluetooth недоступен в этом браузере/контексте';
-      appendLog('Ошибка: navigator.bluetooth отсутствует. Проверьте HTTPS или флаг chrome://flags/#enable-experimental-web-platform-features на Linux.');
+      appendLog('СТОП: navigator.bluetooth отсутствует. Нужен Chrome по HTTPS или флаг chrome://flags/#enable-experimental-web-platform-features на Linux.');
       return;
     }
 
     let transport;
     if (acceptAllDevices) {
+      appendLog('Шаг 2: navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [...] })');
       const rawDev = await navBle.requestDevice({
         acceptAllDevices: true,
         optionalServices: [TransportWebBluetooth.ServiceUuid],
       });
-      statusEl.textContent = `Подключение к ${rawDev.name || rawDev.id}...`;
+      appendLog(`Выбрано устройство: name="${rawDev.name || ''}" id=${rawDev.id}`);
+      statusEl.textContent = `Подключение GATT к ${rawDev.name || rawDev.id}...`;
       transport = await TransportWebBluetooth.createFromDevice(rawDev);
     } else {
+      appendLog(`Шаг 2: TransportWebBluetooth.create() (фильтр UUID ${TransportWebBluetooth.ServiceUuid})`);
       transport = await TransportWebBluetooth.create();
     }
 
     await attachTransport(transport);
   } catch (err) {
+    const name = err instanceof Error ? err.name : 'Error';
     const msg = err instanceof Error ? err.message : String(err);
-    appendLog('Ошибка BLE: ' + msg);
-    statusEl.textContent = 'Ошибка: ' + msg;
+    appendLog(`ОШИБКА BLE [${name}]: ${msg}`);
+    statusEl.textContent = `Ошибка (${name}): ${msg}`;
   }
 }
 
@@ -179,4 +197,4 @@ btnStatus.addEventListener('click', () => sendJsonCmd({ cmd: 'status' }));
 btnToggle.addEventListener('click', () => sendJsonCmd({ cmd: 'toggle' }));
 
 statusEl.textContent = 'Готов к подключению';
-logEl.textContent = 'Нажмите «Подключить BLE» или «Все устройства BLE».\n';
+appendLog('Модуль src/main.js успешно инициализирован. Нажмите «Подключить BLE» или «Все устройства BLE».');
