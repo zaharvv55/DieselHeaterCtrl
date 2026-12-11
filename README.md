@@ -1,13 +1,13 @@
 # Web Bluetooth клиент Meshtastic для управления отопителем (GitHub Pages / Android / Linux)
 
-Этот автономный проект работает **сразу после загрузки на GitHub Pages без сборки** (благодаря встроенному `vendor/meshtastic-webble.js` и `.nojekyll`), а также запускается локально через Vite.
+Этот автономный проект работает **сразу после загрузки на GitHub Pages без сборки**: файл `index.html` из архива полностью самодостаточен (содержит встроенные `@meshtastic/core` и `@meshtastic/transport-web-bluetooth` без внешних запросов), а для локальной разработки через Vite также приложены `src/main.js` и `vendor/meshtastic-webble.js`.
 
 ---
 
 ## 1. Публикация на GitHub Pages (без сборки, за 1 минуту)
 
-1. Распакуйте архив `heater-meshtastic-webble-project.zip`.
-2. Загрузите **все** файлы и папки (`index.html`, `src/main.js`, `vendor/meshtastic-webble.js`, `.nojekyll`, и т.д.) в корень репозитория GitHub.
+1. Распакуйте архив `heater-meshtastic-webble-project.zip` (или используйте скачанный 1-файловый `index.html`).
+2. Загрузите файлы (`index.html`, `.nojekyll`, и при желании остальные папки) в корень репозитория GitHub.
 3. В репозитории откройте **Settings → Pages**:
    - **Source:** `Deploy from a branch`
    - **Branch:** `main`, папка `/ (root)` → **Save**.

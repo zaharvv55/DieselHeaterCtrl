@@ -63,19 +63,35 @@ async function sendJsonCmd(payload) {
   const ch = Number(channelSelect.value);
   const dest = parseDest(destInput.value);
   appendLog(`TX -> ${text}`);
-  await device.sendText(text, dest, true, ch);
+  try {
+    await device.sendText(text, dest, true, ch);
+    statusEl.textContent = `Отправлено в канал ${ch}: ${text}`;
+  } catch (err) {
+    const name = err instanceof Error ? err.name : 'TX';
+    const msg = err instanceof Error ? err.message : (typeof err === 'object' && err !== null ? JSON.stringify(err) : String(err));
+    appendLog(`ОШИБКА TX [${name}]: ${msg}`);
+    statusEl.textContent = `Ошибка отправки: ${msg}`;
+  }
 }
 
 async function attachTransport(transport) {
   appendLog('Шаг 3: создание MeshDevice(transport)...');
   device = new MeshDevice(transport);
+  let gattReady = false;
 
   device.events.onDeviceStatus.subscribe((st) => {
     const stName = Types.DeviceStatusEnum[st] || String(st);
     statusEl.textContent = 'Статус: ' + stName;
     appendLog('DeviceStatus => ' + stName);
     const ready = st === Types.DeviceStatusEnum.DeviceConnected || st === Types.DeviceStatusEnum.DeviceConfigured;
+    if (ready) gattReady = true;
+    if (st === Types.DeviceStatusEnum.DeviceDisconnected) gattReady = false;
     setControlsEnabled(ready);
+  });
+
+  device.events.onMyNodeInfo.subscribe((info) => {
+    const myHex = '!' + (info.myNodeNum >>> 0).toString(16).padStart(8, '0');
+    appendLog(`Подключена своя нода: ${myHex}`);
   });
 
   device.events.onNodeInfoPacket.subscribe((nodeInfo) => {
@@ -91,10 +107,28 @@ async function attachTransport(transport) {
     }
   });
 
+  device.events.onChannelPacket.subscribe((ch) => {
+    if (ch.role === 0) return;
+    const chName = ch.settings?.name?.trim() || (ch.index === 0 ? 'Primary' : `Канал ${ch.index}`);
+    const existing = Array.from(channelSelect.options).find((o) => Number(o.value) === ch.index);
+    if (existing) {
+      existing.textContent = `${ch.index} (${chName})`;
+    } else {
+      const opt = document.createElement('option');
+      opt.value = String(ch.index);
+      opt.textContent = `${ch.index} (${chName})`;
+      channelSelect.appendChild(opt);
+    }
+  });
+
   device.events.onMessagePacket.subscribe((pkt) => {
-    appendLog(`RX (!${(pkt.from >>> 0).toString(16)}): ${pkt.data}`);
+    appendLog(`RX (!${(pkt.from >>> 0).toString(16).padStart(8, '0')}): ${pkt.data}`);
+    const raw = String(pkt.data || '').trim();
+    const lbrace = raw.indexOf('{');
+    const rbrace = raw.lastIndexOf('}');
+    if (lbrace < 0 || rbrace <= lbrace) return;
     try {
-      const obj = JSON.parse(pkt.data);
+      const obj = JSON.parse(raw.slice(lbrace, rbrace + 1));
       if (obj.tele) {
         document.getElementById('mState').textContent = String(obj.tele.state ?? '—');
         document.getElementById('mCab').textContent = `${obj.tele.cab_t ?? '—'} °C`;
@@ -102,6 +136,14 @@ async function attachTransport(transport) {
         document.getElementById('mVolt').textContent = `${obj.tele.volt ?? '—'} V`;
         document.getElementById('mLvl').textContent = `P${obj.tele.lvl ?? '—'}`;
         document.getElementById('mErr').textContent = `${obj.tele.ble ? 'OK' : 'NO'} / E${obj.tele.err ?? 0}`;
+        if (typeof obj.tele.lvl === 'number') {
+          targetLevel = obj.tele.lvl;
+          btnLvlSend.textContent = `P${targetLevel}`;
+        }
+      } else if (obj.res) {
+        statusEl.textContent = obj.res === 'ok'
+          ? `Выполнено: ${obj.action || 'cmd'} [${obj.state || ''}]`
+          : `Ошибка: ${obj.msg || obj.action || 'err'}`;
       }
     } catch { /* Обычный текст */ }
   });
@@ -109,6 +151,9 @@ async function attachTransport(transport) {
   statusEl.textContent = 'Синхронизация с нодой...';
   appendLog('Шаг 4: вызов device.configure()...');
   await device.configure();
+  if (gattReady || device.deviceStatus === Types.DeviceStatusEnum.DeviceConnected || device.deviceStatus === Types.DeviceStatusEnum.DeviceConfigured) {
+    setControlsEnabled(true);
+  }
   appendLog('Шаг 5: нода Meshtastic подключена и готова.');
 }
 
@@ -197,4 +242,4 @@ btnStatus.addEventListener('click', () => sendJsonCmd({ cmd: 'status' }));
 btnToggle.addEventListener('click', () => sendJsonCmd({ cmd: 'toggle' }));
 
 statusEl.textContent = 'Готов к подключению';
-appendLog('Модуль src/main.js успешно инициализирован. Нажмите «Подключить BLE» или «Все устройства BLE».');
+appendLog('Клиент Meshtastic WebBLE готов. Нажмите «Подключить BLE» или «Все устройства BLE».');
